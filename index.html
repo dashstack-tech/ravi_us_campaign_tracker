@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ravi's US Campaign Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #12121a;
+    --bg3: #1a1a28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f8;
+    --muted: #7070a0;
+    --accent: #6c63ff;
+    --accent2: #ff6584;
+    --green: #00e5a0;
+    --amber: #ffbe00;
+    --red: #ff4d6d;
+    --blue: #4da8ff;
+    --font: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 20px; position: relative; z-index: 1; }
+
+  /* ── HEADER ── */
+  .header { margin-bottom: 32px; }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 38px; height: 38px; background: var(--accent); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+  .logo-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 1px; }
+  .reset-btn { background: transparent; border: 1px solid var(--red); color: var(--red); padding: 6px 14px; border-radius: 8px; font-size: 12px; font-family: var(--font); cursor: pointer; transition: all 0.2s; }
+  .reset-btn:hover { background: var(--red); color: #fff; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-section { background: var(--bg2); border: 1px solid var(--border); border-radius: 16px; padding: 20px 24px; margin-bottom: 24px; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .progress-title { font-size: 13px; color: var(--muted); font-family: var(--mono); }
+  .progress-pct { font-size: 28px; font-weight: 700; color: var(--accent); }
+  .progress-bar-wrap { background: var(--bg3); border-radius: 99px; height: 8px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--green)); border-radius: 99px; transition: width 0.5s ease; }
+  .progress-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 12px; margin-top: 16px; }
+  .pstat { background: var(--bg3); border-radius: 10px; padding: 10px 12px; text-align: center; }
+  .pstat-num { font-size: 20px; font-weight: 700; }
+  .pstat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .pstat-num.green { color: var(--green); }
+  .pstat-num.amber { color: var(--amber); }
+  .pstat-num.blue { color: var(--blue); }
+  .pstat-num.red { color: var(--red); }
+
+  /* ── TABS ── */
+  .tabs { display: flex; gap: 4px; margin-bottom: 20px; background: var(--bg2); padding: 4px; border-radius: 12px; border: 1px solid var(--border); overflow-x: auto; }
+  .tab { padding: 8px 18px; border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--muted); font-family: var(--font); white-space: nowrap; transition: all 0.2s; }
+  .tab.active { background: var(--accent); color: #fff; }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* ── PANEL ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── WEEK HEADER ── */
+  .week-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .week-badge { background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 6px; font-family: var(--mono); letter-spacing: 0.05em; }
+  .week-title { font-size: 16px; font-weight: 600; }
+  .week-region { font-size: 12px; color: var(--muted); margin-left: auto; font-family: var(--mono); }
+
+  /* ── DAY CARD ── */
+  .day-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 12px; overflow: hidden; transition: border-color 0.2s; }
+  .day-card.completed { border-color: rgba(0,229,160,0.3); background: rgba(0,229,160,0.03); }
+  .day-header { display: flex; align-items: center; gap: 14px; padding: 14px 18px; cursor: pointer; user-select: none; }
+  .day-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; cursor: pointer; }
+  .day-check.done { background: var(--green); border-color: var(--green); }
+  .day-check.done::after { content: '✓'; font-size: 12px; color: #000; font-weight: 700; }
+  .day-num { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 48px; }
+  .day-title { font-size: 14px; font-weight: 600; flex: 1; }
+  .day-meta { display: flex; gap: 8px; align-items: center; }
+  .credits-badge { font-size: 10px; font-family: var(--mono); padding: 2px 8px; border-radius: 5px; background: rgba(255,190,0,0.1); color: var(--amber); border: 1px solid rgba(255,190,0,0.2); }
+  .day-toggle { font-size: 11px; color: var(--muted); margin-left: 8px; transition: transform 0.2s; }
+  .day-card.open .day-toggle { transform: rotate(180deg); }
+
+  .day-body { display: none; padding: 0 18px 18px; }
+  .day-card.open .day-body { display: block; }
+
+  /* ── TASKS ── */
+  .task-list { margin-top: 4px; }
+  .task-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .task-item:last-child { border-bottom: none; }
+  .task-cb { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--border2); flex-shrink: 0; margin-top: 2px; cursor: pointer; appearance: none; background: transparent; transition: all 0.2s; }
+  .task-cb:checked { background: var(--accent); border-color: var(--accent); }
+  .task-text { font-size: 13px; line-height: 1.6; color: var(--text); flex: 1; }
+  .task-item input[type=checkbox]:checked ~ .task-text { color: var(--muted); text-decoration: line-through; }
+
+  /* ── APOLLO FILTER BOX ── */
+  .filter-box { background: var(--bg3); border: 1px solid rgba(108,99,255,0.2); border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
+  .filter-box-title { font-size: 11px; font-weight: 600; color: var(--accent); font-family: var(--mono); margin-bottom: 10px; letter-spacing: 0.08em; display: flex; align-items: center; gap: 6px; }
+  .filter-row { display: flex; gap: 10px; margin-bottom: 8px; align-items: flex-start; }
+  .filter-row:last-child { margin-bottom: 0; }
+  .filter-label { font-size: 10px; color: var(--muted); font-family: var(--mono); min-width: 100px; padding-top: 3px; }
+  .filter-val { font-size: 12px; color: var(--text); flex: 1; line-height: 1.7; }
+  .filter-tag { display: inline-block; background: rgba(108,99,255,0.15); color: #a09bff; font-size: 10px; padding: 1px 7px; border-radius: 4px; margin: 1px 2px; font-family: var(--mono); border: 1px solid rgba(108,99,255,0.2); }
+  .filter-tag.g { background: rgba(0,229,160,0.1); color: var(--green); border-color: rgba(0,229,160,0.2); }
+  .filter-tag.o { background: rgba(255,190,0,0.1); color: var(--amber); border-color: rgba(255,190,0,0.2); }
+  .filter-tag.r { background: rgba(255,77,109,0.1); color: var(--red); border-color: rgba(255,77,109,0.2); }
+
+  /* ── NOTES ── */
+  .notes-area { margin-top: 12px; }
+  .notes-label { font-size: 10px; color: var(--muted); font-family: var(--mono); margin-bottom: 5px; }
+  .notes-input { width: 100%; background: var(--bg3); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font-family: var(--font); font-size: 12px; padding: 8px 10px; resize: vertical; min-height: 50px; }
+  .notes-input:focus { outline: none; border-color: var(--accent); }
+
+  /* ── CREDITS TRACKER ── */
+  .credits-tracker { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; margin-bottom: 20px; }
+  .credits-title { font-size: 13px; color: var(--muted); font-family: var(--mono); margin-bottom: 14px; }
+  .credits-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .credit-seg { background: var(--bg3); border-radius: 10px; padding: 12px 14px; }
+  .credit-seg-name { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .credit-seg-used { display: flex; align-items: center; gap: 8px; }
+  .credit-input { width: 60px; background: var(--bg); border: 1px solid var(--border2); color: var(--text); font-family: var(--mono); font-size: 14px; padding: 3px 8px; border-radius: 6px; text-align: center; }
+  .credit-input:focus { outline: none; border-color: var(--accent); }
+  .credit-of { font-size: 11px; color: var(--muted); }
+  .credit-bar-mini { height: 4px; background: var(--bg); border-radius: 4px; margin-top: 8px; overflow: hidden; }
+  .credit-bar-mini-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+
+  /* ── APOLLO CHEATSHEET ── */
+  .cheatsheet { display: grid; gap: 12px; }
+  .cs-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; }
+  .cs-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .cs-num { width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .cs-num.n1 { background: rgba(0,229,160,0.15); color: var(--green); }
+  .cs-num.n2 { background: rgba(77,168,255,0.15); color: var(--blue); }
+  .cs-num.n3 { background: rgba(255,190,0,0.15); color: var(--amber); }
+  .cs-num.n4 { background: rgba(255,101,132,0.15); color: var(--accent2); }
+  .cs-card-title { font-size: 14px; font-weight: 600; }
+  .cs-card-sub { font-size: 11px; color: var(--muted); margin-left: auto; font-family: var(--mono); }
+  .cs-filters { display: grid; gap: 6px; }
+  .csf-row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: start; font-size: 12px; }
+  .csf-key { color: var(--muted); font-family: var(--mono); font-size: 10px; padding-top: 3px; }
+  .csf-val { color: var(--text); line-height: 1.7; }
+  .tip-box { background: rgba(108,99,255,0.08); border: 1px solid rgba(108,99,255,0.15); border-radius: 8px; padding: 8px 12px; margin-top: 10px; font-size: 11px; color: #a09bff; line-height: 1.6; }
+
+  /* ── SAVE INDICATOR ── */
+  .save-indicator { position: fixed; bottom: 20px; right: 20px; background: var(--green); color: #000; font-size: 11px; font-weight: 600; padding: 8px 16px; border-radius: 99px; font-family: var(--mono); opacity: 0; transform: translateY(10px); transition: all 0.3s; z-index: 999; }
+  .save-indicator.show { opacity: 1; transform: translateY(0); }
+
+  /* ── US MAP PROGRESS ── */
+  .regions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .region-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; cursor: pointer; transition: all 0.2s; }
+  .region-card:hover { border-color: var(--accent); }
+  .region-card.done { border-color: rgba(0,229,160,0.4); background: rgba(0,229,160,0.05); }
+  .region-card.inprog { border-color: rgba(255,190,0,0.4); background: rgba(255,190,0,0.05); }
+  .region-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .region-states { font-size: 10px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+  .region-status { font-size: 10px; font-family: var(--mono); }
+  .region-status.done { color: var(--green); }
+  .region-status.inprog { color: var(--amber); }
+  .region-status.todo { color: var(--muted); }
+  .region-bar { height: 3px; background: var(--bg3); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+  .region-bar-fill { height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.3s; }
+
+  .section-gap { margin-bottom: 20px; }
+
+  @media (max-width: 600px) {
+    .container { padding: 16px 12px; }
+    .progress-stats { grid-template-columns: repeat(2, 1fr); }
+    .csf-row { grid-template-columns: 85px 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon">🚀</div>
+        <div>
+          <div class="logo-text">US Campaign Tracker</div>
+          <div class="logo-sub">Ravi Vithani · Flutter Full-Stack · Apollo → SmartLead</div>
+        </div>
+      </div>
+      <button class="reset-btn" onclick="resetAll()">↺ Reset All Progress</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-section">
+    <div class="progress-header">
+      <span class="progress-title">OVERALL CAMPAIGN PROGRESS</span>
+      <span class="progress-pct" id="overallPct">0%</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar" style="width:0%"></div>
+    </div>
+    <div class="progress-stats">
+      <div class="pstat"><div class="pstat-num green" id="statDone">0</div><div class="pstat-lbl">days done</div></div>
+      <div class="pstat"><div class="pstat-num amber" id="statTasks">0</div><div class="pstat-lbl">tasks done</div></div>
+      <div class="pstat"><div class="pstat-num blue" id="statCredits">0</div><div class="pstat-lbl">credits used</div></div>
+      <div class="pstat"><div class="pstat-num red" id="statLeft">2500</div><div class="pstat-lbl">credits left</div></div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('days',this)">📅 Day-by-Day Plan</button>
+    <button class="tab" onclick="switchTab('credits',this)">💳 Credits Tracker</button>
+    <button class="tab" onclick="switchTab('regions',this)">🗺️ US Regions</button>
+    <button class="tab" onclick="switchTab('cheatsheet',this)">🎯 Apollo Filters</button>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       TAB 1: DAY-BY-DAY PLAN
+  ═══════════════════════════════════════════ -->
+  <div id="tab-days" class="panel active"></div>
+
+  <!-- ═══════════════════════════════════════════
+       TAB 2: CREDITS TRACKER
+  ═══════════════════════════════════════════ -->
+  <div id="tab-credits" class="panel">
+    <div class="credits-tracker">
+      <div class="credits-title">CREDIT USAGE TRACKER — 2,500 TOTAL</div>
+      <div class="credits-grid" id="creditsGrid"></div>
+      <div style="background:var(--bg3);border-radius:10px;padding:12px 16px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px;">
+          <span style="color:var(--muted);font-family:var(--mono);">TOTAL USED</span>
+          <span id="totalUsedLabel" style="color:var(--amber);font-family:var(--mono);font-weight:600;">0 / 2500</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="creditsProgressBar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       TAB 3: US REGIONS
+  ═══════════════════════════════════════════ -->
+  <div id="tab-regions" class="panel">
+    <div class="section-gap">
+      <div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:14px;">CLICK A REGION TO MARK PROGRESS</div>
+      <div class="regions-grid" id="regionsGrid"></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       TAB 4: APOLLO CHEATSHEET
+  ═══════════════════════════════════════════ -->
+  <div id="tab-cheatsheet" class="panel">
+    <div class="cheatsheet" id="cheatsheetContent"></div>
+  </div>
+
+</div>
+
+<div class="save-indicator" id="saveIndicator">✓ Progress saved</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+
+const DAYS = [
+  // WEEK 1 — NEW YORK (Priority Market)
+  {
+    week: 1, weekTitle: 'Week 1 — New York City', region: 'Northeast',
+    day: 1, title: 'Setup & NY Tech Startups (Seed)',
+    credits: 200,
+    tasks: [
+      'Log into Apollo.io and go to People Search',
+      'Set Location filter → "New York, NY, United States"',
+      'Set Industry → "Computer Software", "Internet", "Information Technology and Services"',
+      'Set Company Size → 11–200 employees',
+      'Set Funding Stage → Seed',
+      'Set Job Titles → CTO, CEO, Founder, Co-Founder',
+      'Toggle "Verified Email" ON',
+      'Check result count (aim 300–500 results)',
+      'Save this search as "NY-Seed-Tech-CTO-CEO"',
+      'Export 200 contacts as CSV',
+      'Import CSV into SmartLead campaign "NY-TECH-W1"',
+    ],
+    filter: {
+      location: 'New York, NY, United States',
+      industry: 'Computer Software · Internet · Information Technology',
+      size: '11–200 employees',
+      titles: 'CTO · CEO · Founder · Co-Founder',
+      funding: 'Seed',
+      email: 'Verified ✅',
+      save_as: 'NY-Seed-Tech-CTO-CEO'
+    }
+  },
+  {
+    week: 1, weekTitle: 'Week 1 — New York City', region: 'Northeast',
+    day: 2, title: 'NY Tech Startups (Series A) + VP Engineering',
+    credits: 200,
+    tasks: [
+      'Apollo → People Search → clear previous filters',
+      'Location → "New York, NY, United States"',
+      'Industry → "Computer Software", "Mobile Apps", "SaaS"',
+      'Company Size → 11–500 employees',
+      'Funding → Series A',
+      'Job Titles → VP of Engineering, Head of Product, Director of Engineering, VP of Product',
+      'Verified Email → ON',
+      'Save search as "NY-SeriesA-Tech-VP"',
+      'Export 200 contacts → CSV',
+      'Import into SmartLead and set sequence for Day 3 send',
+    ],
+    filter: {
+      location: 'New York, NY, United States',
+      industry: 'Computer Software · Mobile Apps · SaaS',
+      size: '11–500 employees',
+      titles: 'VP of Engineering · Head of Product · Director of Engineering',
+      funding: 'Series A',
+      email: 'Verified ✅',
+      save_as: 'NY-SeriesA-Tech-VP'
+    }
+  },
+  {
+    week: 1, weekTitle: 'Week 1 — New York City', region: 'Northeast',
+    day: 3, title: 'NY Mobile & Product Agencies',
+    credits: 150,
+    tasks: [
+      'Apollo People Search → clear filters',
+      'Location → New York, NY',
+      'Industry → "IT Services and Consulting", "Computer Software"',
+      'Company Size → 5–100 employees',
+      'Keywords → "mobile app development", "app agency", "Flutter", "product studio"',
+      'Job Titles → CEO, Founder, CTO, Managing Director, Head of Delivery',
+      'Verified Email → ON',
+      'Save as "NY-MobileAgencies"',
+      'Export 150 contacts → CSV',
+      'Import into SmartLead — use Agency email template',
+    ],
+    filter: {
+      location: 'New York, NY',
+      industry: 'IT Services & Consulting · Computer Software',
+      size: '5–100 employees',
+      keywords: 'mobile app development · app agency · Flutter',
+      titles: 'CEO · Founder · CTO · Managing Director',
+      email: 'Verified ✅',
+      save_as: 'NY-MobileAgencies'
+    }
+  },
+  {
+    week: 1, weekTitle: 'Week 1 — New York City', region: 'Northeast',
+    day: 4, title: 'NY E-Commerce & Shopify Brands',
+    credits: 150,
+    tasks: [
+      'Apollo People Search → clear filters',
+      'Location → New York, NY',
+      'Industry → "Retail", "Consumer Goods", "Apparel & Fashion", "Internet"',
+      'Company Size → 11–500 employees',
+      'Technologies → "Shopify" (use technographic filter)',
+      'Job Titles → CTO, CEO, Founder, Head of Digital, VP Technology, Ecommerce Director',
+      'Verified Email → ON',
+      'Save as "NY-Shopify-Ecommerce"',
+      'Export 150 contacts → CSV',
+      'Import to SmartLead — use Shopify+Flutter email template',
+    ],
+    filter: {
+      location: 'New York, NY',
+      industry: 'Retail · Consumer Goods · Apparel · Internet',
+      size: '11–500 employees',
+      technologies: 'Shopify (technographic filter)',
+      titles: 'CTO · CEO · Founder · Head of Digital · VP Technology',
+      email: 'Verified ✅',
+      save_as: 'NY-Shopify-Ecommerce'
+    }
+  },
+  {
+    week: 1, weekTitle: 'Week 1 — New York City', region: 'Northeast',
+    day: 5, title: 'NY Health, Fitness & Food Delivery Tech',
+    credits: 100,
+    tasks: [
+      'Apollo People Search → clear filters',
+      'Location → New York, NY',
+      'Industry → "Health, Wellness and Fitness", "Hospital & Health Care", "Food & Beverages"',
+      'Company Size → 11–200 employees',
+      'Job Titles → CTO, CEO, Founder, VP Engineering, Head of Product, CTO',
+      'Keywords → "mobile app", "health app", "fitness platform", "food delivery"',
+      'Verified Email → ON',
+      'Save as "NY-HealthFitnessFood"',
+      'Export 100 contacts → CSV',
+      'Import to SmartLead — use Health/Fitness email template',
+      'Review Week 1 reply rates in SmartLead dashboard',
+    ],
+    filter: {
+      location: 'New York, NY',
+      industry: 'Health Wellness & Fitness · Hospital & Health Care · Food & Beverages',
+      size: '11–200 employees',
+      keywords: 'mobile app · health app · fitness platform · food delivery',
+      titles: 'CTO · CEO · Founder · VP Engineering · Head of Product',
+      email: 'Verified ✅',
+      save_as: 'NY-HealthFitnessFood'
+    }
+  },
+
+  // WEEK 2 — NORTHEAST (Boston, Chicago, Philly)
+  {
+    week: 2, weekTitle: 'Week 2 — Northeast: Boston + Philadelphia', region: 'Northeast',
+    day: 6, title: 'Boston Tech Startups (All Stages)',
+    credits: 150,
+    tasks: [
+      'Apollo People Search → Location → "Boston, MA, United States"',
+      'Industry → Computer Software · Internet · SaaS · HealthTech',
+      'Company Size → 11–500 employees',
+      'Funding → Seed, Series A, Series B',
+      'Job Titles → CTO, CEO, Founder, VP Engineering, Head of Product',
+      'Verified Email → ON',
+      'Save as "Boston-Tech-Founders"',
+      'Export 150 contacts → CSV',
+      'Import to SmartLead — Boston campaign',
+    ],
+    filter: {
+      location: 'Boston, MA, United States',
+      industry: 'Computer Software · Internet · SaaS · HealthTech',
+      size: '11–500 employees',
+      funding: 'Seed · Series A · Series B',
+      titles: 'CTO · CEO · Founder · VP Engineering',
+      email: 'Verified ✅',
+      save_as: 'Boston-Tech-Founders'
+    }
+  },
+  {
+    week: 2, weekTitle: 'Week 2 — Northeast: Boston + Philadelphia', region: 'Northeast',
+    day: 7, title: 'Philadelphia Tech + New Jersey Startups',
+    credits: 150,
+    tasks: [
+      'Apollo → Location → "Philadelphia, PA" + "New Jersey, United States"',
+      'Industry → Computer Software · Internet · Healthcare IT',
+      'Company Size → 11–300 employees',
+      'Funding → Seed, Series A',
+      'Job Titles → CTO, CEO, Founder, Director of Engineering',
+      'Verified Email → ON',
+      'Save as "Philly-NJ-Tech"',
+      'Export 150 → CSV → SmartLead',
+    ],
+    filter: {
+      location: 'Philadelphia, PA + New Jersey, United States',
+      industry: 'Computer Software · Internet · Healthcare IT',
+      size: '11–300 employees',
+      funding: 'Seed · Series A',
+      titles: 'CTO · CEO · Founder · Director of Engineering',
+      email: 'Verified ✅',
+      save_as: 'Philly-NJ-Tech'
+    }
+  },
+  {
+    week: 2, weekTitle: 'Week 2 — Northeast: Boston + Philadelphia', region: 'Northeast',
+    day: 8, title: 'Chicago Tech Startups',
+    credits: 150,
+    tasks: [
+      'Apollo → Location → "Chicago, IL, United States"',
+      'Industry → Computer Software · FinTech · E-Commerce · SaaS',
+      'Company Size → 11–500 employees',
+      'Funding → Seed, Series A, Series B',
+      'Job Titles → CTO, CEO, Founder, VP Engineering, Head of Product',
+      'Technologies → Flutter, Firebase, AWS (optional)',
+      'Verified Email → ON',
+      'Save as "Chicago-Tech-2025"',
+      'Export 150 → CSV → SmartLead',
+    ],
+    filter: {
+      location: 'Chicago, IL, United States',
+      industry: 'Computer Software · FinTech · E-Commerce · SaaS',
+      size: '11–500 employees',
+      funding: 'Seed · Series A · Series B',
+      titles: 'CTO · CEO · Founder · VP Engineering',
+      email: 'Verified ✅',
+      save_as: 'Chicago-Tech-2025'
+    }
+  },
+  {
+    week: 2, weekTitle: 'Week 2 — Northeast: Boston + Philadelphia', region: 'Northeast',
+    day: 9, title: 'Northeast Mobile Agencies (USA-wide)',
+    credits: 100,
+    tasks: [
+      'Apollo → Location → "United States" (nationwide for agencies)',
+      'Industry → "IT Services and Consulting"',
+      'Company Size → 5–50 employees',
+      'Keywords → "Flutter app", "mobile app agency", "iOS Android development"',
+      'Job Titles → CEO, Founder, CTO, Technical Director, Head of Delivery',
+      'Hiring signal → Job Postings for "Flutter Developer" (use Job Postings filter)',
+      'Verified Email → ON',
+      'Save as "US-Mobile-Agencies"',
+      'Export 100 → CSV → SmartLead (Agency template)',
+    ],
+    filter: {
+      location: 'United States (nationwide)',
+      industry: 'IT Services & Consulting',
+      size: '5–50 employees',
+      keywords: 'Flutter app · mobile app agency · iOS Android development',
+      job_postings: 'Flutter Developer (buying signal)',
+      titles: 'CEO · Founder · CTO · Head of Delivery',
+      email: 'Verified ✅',
+      save_as: 'US-Mobile-Agencies'
+    }
+  },
+  {
+    week: 2, weekTitle: 'Week 2 — Northeast: Boston + Philadelphia', region: 'Northeast',
+    day: 10, title: 'Review + Optimize Sequences',
+    credits: 0,
+    tasks: [
+      'Open SmartLead → check open rates on all active campaigns',
+      'Identify best performing subject lines',
+      'Check bounce rate — if >3% pause and clean the list',
+      'Reply to any positive responses immediately',
+      'Adjust email copy for campaigns with <20% open rate',
+      'Check Apollo saved searches — look for new leads added',
+      'Plan Week 3 targeting adjustments based on reply data',
+    ],
+    filter: null
+  },
+
+  // WEEK 3 — WEST COAST
+  {
+    week: 3, weekTitle: 'Week 3 — West Coast: San Francisco + LA', region: 'West Coast',
+    day: 11, title: 'San Francisco / Bay Area Startups',
+    credits: 200,
+    tasks: [
+      'Apollo → Location → "San Francisco, CA" + "San Jose, CA" + "Oakland, CA"',
+      'Industry → Computer Software · FinTech · Mobile Apps · AI/ML · SaaS',
+      'Company Size → 11–500 employees',
+      'Funding → Seed, Series A, Series B',
+      'Job Titles → CTO, CEO, Founder, Co-Founder, VP Engineering',
+      'Verified Email → ON',
+      'Save as "SF-BayArea-Tech"',
+      'Export 200 → CSV → SmartLead (SF campaign)',
+    ],
+    filter: {
+      location: 'San Francisco, CA + San Jose, CA + Oakland, CA',
+      industry: 'Computer Software · FinTech · Mobile Apps · AI/ML · SaaS',
+      size: '11–500 employees',
+      funding: 'Seed · Series A · Series B',
+      titles: 'CTO · CEO · Founder · VP Engineering',
+      email: 'Verified ✅',
+      save_as: 'SF-BayArea-Tech'
+    }
+  },
+  {
+    week: 3, weekTitle: 'Week 3 — West Coast: San Francisco + LA', region: 'West Coast',
+    day: 12, title: 'Los Angeles Tech & Entertainment Tech',
+    credits: 150,
+    tasks: [
+      'Apollo → Location → "Los Angeles, CA, United States"',
+      'Industry → Computer Software · Entertainment · Media · E-Commerce',
+      'Company Size → 11–500 employees',
+      'Funding → Seed, Series A',
+      'Job Titles → CTO, CEO, Founder, VP Engineering, Head of Product',
+      'Verified Email → ON',
+      'Save as "LA-Tech-Entertainment"',
+      'Export 150 → CSV → SmartLead',
+    ],
+    filter: {
+      location: 'Los Angeles, CA, United States',
+      industry: 'Computer Software · Entertainment · Media · E-Commerce',
+      size: '11–500 employees',
+      funding: 'Seed · Series A',
+      titles: 'CTO · CEO · Founder · VP Engineering · Head of Product',
+      email: 'Verified ✅',
+      save_as: 'LA-Tech-Entertainment'
+    }
+  },
+  {
+    week: 3, weekTitle: 'Week 3 — West Coast: San Francisco + LA', region: 'West Coast',
+    day: 13, title: 'Seattle + Portland Tech',
+    credits: 120,
+    tasks: [
+      'Apollo → Location → "Seattle, WA" + "Portland, OR"',
+      'Industry → Computer Software · Cloud Computing · E-Commerce · SaaS',
+      'Company Size → 11–500 employees',
+      'Funding → Seed, Series A, Series B',
+      'Job Titles → CTO, CEO, Founder, VP Engineering, Director of Engineering',
+      'Verified Email → ON',
+      'Save as "Seattle-Portland-Tech"',
+      'Export 120 → CSV → SmartLead',
+    ],
+    filter: {
+      location: 'Seattle, WA + Portland, OR',
+      industry: 'Computer Software · Cloud Computing · E-Commerce · SaaS',
+      size: '11–500 employees',
+      funding: 'Seed · Series A · Series B',
+      titles: 'CTO · CEO · Founder · VP Engineering · Director of Engineering',
+      email: 'Verified ✅',
+      save_as: 'Seattle-Portland-Tech'
+    }
+  },
+  {
+    week: 3, weekTitle: 'Week 3 — West Coast: San Francisco + LA', region: 'West Coast',
+    day: 14, title: 'West Coast Shopify Brands',
+    credits: 100,
+    tasks: [
+      'Apollo → Location → California + Washington + Oregon',
+      'Industry → Retail · Consumer Goods · Apparel · Health & Beauty',
+      'Technologies → Shopify',
+      'Company Size → 11–500 employees',
+      'Job Titles → CTO, CEO, Founder, Head of Digital, VP Technology',
+      'Verified Email → ON',
+      'Save as "WestCoast-Shopify"',
+      'Export 100 → CSV → SmartLead',
+    ],
+    filter: {
+      location: 'California + Washington + Oregon',
+      industry: 'Retail · Consumer Goods · Apparel · Health & Beauty',
+      technologies: 'Shopify',
+      size: '11–500 employees',
+      titles: 'CTO · CEO · Founder · Head of Digital · VP Technology',
+      email: 'Verified ✅',
+      save_as: 'WestCoast-Shopify'
+    }
+  },
+  {
+    week: 3, weekTitle: 'Week 3 — West Coast: San Francisco + LA', region: 'West Coast',
+    day: 15, title: 'West Coast Health & Fitness Apps',
+    credits: 80,
+    tasks: [
+      'Apollo → Location → California, WA, OR',
+      'Industry → Health Wellness & Fitness · Hospital & Health Care',
+      'Company Size → 11–200 employees',
+      'Keywords → "mobile app", "fitness app", "health platform", "wellness"',
+      'Job Titles → CTO, CEO, Founder, VP Product',
+      'Verified Email → ON',
+      'Save as "WestCoast-HealthFitness"',
+      'Export 80 → CSV → SmartLead',
+      'Review Week 2 campaigns — log replies in notes',
+    ],
+    filter: {
+      location: 'California + Washington + Oregon',
+      industry: 'Health Wellness & Fitness · Hospital & Health Care',
+      size: '11–200 employees',
+      keywords: 'mobile app · fitness app · health platform · wellness',
+      titles: 'CTO · CEO · Founder · VP Product',
+      email: 'Verified ✅',
+      save_as: 'WestCoast-HealthFitness'
+    }
+  },
+
+  // WEEK 4 — SOUTH + MIDWEST + TEXAS
+  {
+    week: 4, weekTitle: 'Week 4 — Texas + Southeast', region: 'South',
+    day: 16, title: 'Austin + Dallas Tech Startups',
+    credits: 150,
+    tasks: [
+      'Apollo → Location → "Austin, TX" + "Dallas, TX" + "Houston, TX"',
+      'Industry → Computer Software · FinTech · Energy Tech · SaaS',
+      'Company Size → 11–500 employees',
+      'Funding → Seed, Series A, Series B',
+      'Job Titles → CTO, CEO, Founder, VP Engineering, Head of Product',
+      'Verified Email → ON',
+      'Save as "Texas-Tech-Startups"',
+      'Export 150 → CSV → SmartLead',
+    ],
+    filter: {
+      location: 'Austin, TX + Dallas, TX + Houston, TX',
+      industry: 'Computer Software · FinTech · Energy Tech · SaaS',
+      size: '11–500 employees',
+      funding: 'Seed · Series A · Series B',
+      titles: 'CTO · CEO · Founder · VP Engineering',
+      email: 'Verified ✅',
+      save_as: 'Texas-Tech-Startups'
+    }
+  },
+  {
+    week: 4, weekTitle: 'Week 4 — Texas + Southeast', region: 'South',
+    day: 17, title: 'Miami + Atlanta + Nashville Tech',
+    credits: 120,
+    tasks: [
+      'Apollo → Location → "Miami, FL" + "Atlanta, GA" + "Nashville, TN"',
+      'Industry → Computer Software · FinTech · Real Estate Tech · SaaS',
+      'Company Size → 11–500 employees',
+      'Funding → Seed, Series A',
+      'Job Titles → CTO, CEO, Founder, VP Engineering',
+      'Verified Email → ON',
+      'Save as "Southeast-Tech"',
+      'Export 120 → CSV → SmartLead',
+    ],
+    filter: {
+      location: 'Miami, FL + Atlanta, GA + Nashville, TN',
+      industry: 'Computer Software · FinTech · Real Estate Tech · SaaS',
+      size: '11–500 employees',
+      funding: 'Seed · Series A',
+      titles: 'CTO · CEO · Founder · VP Engineering',
+      email: 'Verified ✅',
+      save_as: 'Southeast-Tech'
+    }
+  },
+  {
+    week: 4, weekTitle: 'Week 4 — Texas + Southeast', region: 'South',
+    day: 18, title: 'Midwest: Minneapolis + Denver + Columbus',
+    credits: 100,
+    tasks: [
+      'Apollo → Location → "Minneapolis, MN" + "Denver, CO" + "Columbus, OH"',
+      'Industry → Computer Software · Healthcare · AgriTech · SaaS',
+      'Company Size → 11–300 employees',
+      'Funding → Seed, Series A',
+      'Job Titles → CTO, CEO, Founder, VP Engineering, Head of Product',
+      'Verified Email → ON',
+      'Save as "Midwest-Tech"',
+      'Export 100 → CSV → SmartLead',
+    ],
+    filter: {
+      location: 'Minneapolis, MN + Denver, CO + Columbus, OH',
+      industry: 'Computer Software · Healthcare · AgriTech · SaaS',
+      size: '11–300 employees',
+      funding: 'Seed · Series A',
+      titles: 'CTO · CEO · Founder · VP Engineering',
+      email: 'Verified ✅',
+      save_as: 'Midwest-Tech'
+    }
+  },
+  {
+    week: 4, weekTitle: 'Week 4 — Texas + Southeast', region: 'South',
+    day: 19, title: 'South Shopify + E-Commerce Brands',
+    credits: 80,
+    tasks: [
+      'Apollo → Location → Texas + Florida + Georgia + Tennessee',
+      'Industry → Retail · Consumer Goods · Apparel · Food & Beverages',
+      'Technologies → Shopify',
+      'Company Size → 11–500 employees',
+      'Job Titles → CTO, CEO, Founder, Head of Digital, E-commerce Director',
+      'Verified Email → ON',
+      'Save as "South-Shopify-Brands"',
+      'Export 80 → CSV → SmartLead',
+    ],
+    filter: {
+      location: 'Texas + Florida + Georgia + Tennessee',
+      industry: 'Retail · Consumer Goods · Apparel · Food & Beverages',
+      technologies: 'Shopify',
+      size: '11–500 employees',
+      titles: 'CTO · CEO · Founder · Head of Digital',
+      email: 'Verified ✅',
+      save_as: 'South-Shopify-Brands'
+    }
+  },
+  {
+    week: 4, weekTitle: 'Week 4 — Texas + Southeast', region: 'South',
+    day: 20, title: 'Final Review + Re-engage Best Leads',
+    credits: 0,
+    tasks: [
+      'Review ALL SmartLead campaigns — identify top 3 by reply rate',
+      'Export replied leads into a priority list',
+      'Re-engage non-openers from Week 1 & 2 with a new subject line',
+      'Check Apollo for companies that recently raised funding (last 30 days)',
+      'Add 50 intent-based leads — companies hiring Flutter/Mobile developers',
+      'Update credit tracker and plan next sprint',
+      'Log best-converting email template',
+    ],
+    filter: null
+  },
+];
+
+const CREDIT_SEGMENTS = [
+  { name: 'NY + Northeast', alloc: 900, color: '#6c63ff' },
+  { name: 'West Coast', alloc: 650, color: '#4da8ff' },
+  { name: 'Texas + South', alloc: 450, color: '#ff6584' },
+  { name: 'Midwest', alloc: 300, color: '#ffbe00' },
+  { name: 'Agencies (US-wide)', alloc: 200, color: '#00e5a0' },
+];
+
+const US_REGIONS = [
+  { name: 'New York City', states: 'NY · NJ', days: [1,2,3,4,5] },
+  { name: 'Boston + Philly', states: 'MA · PA', days: [6,7] },
+  { name: 'Chicago', states: 'IL · IN · WI', days: [8] },
+  { name: 'San Francisco', states: 'CA - Bay Area', days: [11] },
+  { name: 'Los Angeles', states: 'CA - SoCal', days: [12] },
+  { name: 'Seattle + Portland', states: 'WA · OR', days: [13,14,15] },
+  { name: 'Austin + Dallas', states: 'TX', days: [16] },
+  { name: 'Miami + Atlanta', states: 'FL · GA · TN', days: [17] },
+  { name: 'Midwest', states: 'MN · CO · OH', days: [18,19,20] },
+];
+
+const CHEATSHEET = [
+  {
+    num: '1', cls: 'n1',
+    title: 'Funded Startups — NY + USA',
+    sub: '900 credits',
+    filters: [
+      { key: 'Location', val: ['New York, NY', 'United States'] },
+      { key: 'Industry', val: ['Computer Software', 'Internet', 'Mobile Apps', 'SaaS', 'Information Technology'] },
+      { key: 'Company Size', val: ['11–200 employees'] },
+      { key: 'Job Titles', val: ['CTO', 'CEO', 'Founder', 'Co-Founder', 'VP of Engineering', 'Head of Product', 'Director of Engineering'] },
+      { key: 'Funding Stage', val: ['Seed', 'Series A', 'Series B'] },
+      { key: 'Technologies', val: ['Flutter', 'Firebase', 'AWS', 'React Native'] },
+      { key: 'Verified Email', val: ['✅ ON — always'] },
+    ],
+    tip: '💡 Use Job Postings filter → "Flutter Developer" or "Mobile Developer" as an extra buying signal — companies hiring = budget available.'
+  },
+  {
+    num: '2', cls: 'n2',
+    title: 'Mobile & Product Agencies',
+    sub: '700 credits',
+    filters: [
+      { key: 'Location', val: ['United States (nationwide)'] },
+      { key: 'Industry', val: ['IT Services & Consulting', 'Computer Software'] },
+      { key: 'Company Size', val: ['5–100 employees'] },
+      { key: 'Keywords', val: ['mobile app development', 'app agency', 'Flutter', 'product studio', 'digital agency'] },
+      { key: 'Job Titles', val: ['CEO', 'Founder', 'CTO', 'Managing Director', 'Head of Delivery', 'Technical Director'] },
+      { key: 'Job Postings', val: ['Flutter Developer (signal filter)'] },
+      { key: 'Verified Email', val: ['✅ ON — always'] },
+    ],
+    tip: '💡 Agencies hire remote Flutter devs constantly. Set Job Postings → "Flutter" to catch them actively hiring RIGHT NOW.'
+  },
+  {
+    num: '3', cls: 'n3',
+    title: 'Shopify / E-Commerce Brands',
+    sub: '500 credits',
+    filters: [
+      { key: 'Location', val: ['United States'] },
+      { key: 'Industry', val: ['Retail', 'Consumer Goods', 'Apparel & Fashion', 'Health & Beauty', 'Food & Beverages'] },
+      { key: 'Company Size', val: ['11–500 employees'] },
+      { key: 'Technologies', val: ['Shopify ← technographic filter'] },
+      { key: 'Job Titles', val: ['CTO', 'CEO', 'Founder', 'Head of Digital', 'VP Technology', 'E-Commerce Director'] },
+      { key: 'Revenue', val: ['$1M–$50M (if available)'] },
+      { key: 'Verified Email', val: ['✅ ON — always'] },
+    ],
+    tip: '💡 Your Shopify API + Flutter combo is RARE. Mention it in your first line: "I specialize in Flutter apps with Shopify integration — something most mobile devs can\'t do."'
+  },
+  {
+    num: '4', cls: 'n4',
+    title: 'Health / Fitness / FoodTech SaaS',
+    sub: '400 credits',
+    filters: [
+      { key: 'Location', val: ['United States'] },
+      { key: 'Industry', val: ['Health Wellness & Fitness', 'Hospital & Health Care', 'Food & Beverages', 'Restaurants'] },
+      { key: 'Company Size', val: ['11–200 employees'] },
+      { key: 'Keywords', val: ['mobile app', 'fitness app', 'health platform', 'food delivery', 'wellness'] },
+      { key: 'Job Titles', val: ['CTO', 'CEO', 'Founder', 'VP of Engineering', 'Head of Product'] },
+      { key: 'Funding Stage', val: ['Seed', 'Series A'] },
+      { key: 'Verified Email', val: ['✅ ON — always'] },
+    ],
+    tip: '💡 Mention domain experience: "I\'ve built 3 health/fitness apps including [specific feature]." Domain knowledge = instant credibility, fewer objections.'
+  },
+];
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let state = loadState();
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('ravi_campaign_v2');
+    if (s) return JSON.parse(s);
+  } catch(e){}
+  return {
+    daysDone: {},
+    tasksDone: {},
+    notes: {},
+    creditsUsed: {},
+    regionStatus: {}
+  };
+}
+
+function saveState() {
+  localStorage.setItem('ravi_campaign_v2', JSON.stringify(state));
+  const ind = document.getElementById('saveIndicator');
+  ind.classList.add('show');
+  setTimeout(() => ind.classList.remove('show'), 2000);
+}
+
+function resetAll() {
+  if (!confirm('Reset ALL progress? This cannot be undone.')) return;
+  state = { daysDone:{}, tasksDone:{}, notes:{}, creditsUsed:{}, regionStatus:{} };
+  saveState();
+  location.reload();
+}
+
+// ═══════════════════════════════════════════════
+// RENDER DAYS
+// ═══════════════════════════════════════════════
+function renderDays() {
+  const container = document.getElementById('tab-days');
+  let html = '';
+  let currentWeek = null;
+
+  DAYS.forEach(d => {
+    if (d.week !== currentWeek) {
+      currentWeek = d.week;
+      html += `
+        <div class="week-header">
+          <span class="week-badge">WEEK ${d.week}</span>
+          <span class="week-title">${d.weekTitle}</span>
+          <span class="week-region">${d.region}</span>
+        </div>`;
+    }
+
+    const isDone = state.daysDone[d.day];
+    const taskKey = `day_${d.day}`;
+    const noteVal = state.notes[d.day] || '';
+    const tasksDone = state.tasksDone[taskKey] || {};
+    const taskCount = d.tasks.length;
+    const taskDoneCount = Object.values(tasksDone).filter(Boolean).length;
+
+    html += `
+      <div class="day-card ${isDone ? 'completed' : ''}" id="daycard_${d.day}">
+        <div class="day-header" onclick="toggleDay(${d.day})">
+          <div class="day-check ${isDone ? 'done' : ''}" id="daycheck_${d.day}" onclick="event.stopPropagation();toggleDayDone(${d.day})"></div>
+          <span class="day-num">DAY ${d.day}</span>
+          <span class="day-title">${d.title}</span>
+          <div class="day-meta">
+            ${d.credits > 0 ? `<span class="credits-badge">~${d.credits} credits</span>` : ''}
+            <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">${taskDoneCount}/${taskCount}</span>
+          </div>
+          <span class="day-toggle">▼</span>
+        </div>
+        <div class="day-body" id="daybody_${d.day}">
+          <div class="task-list">
+            ${d.tasks.map((t, i) => `
+              <div class="task-item">
+                <input type="checkbox" class="task-cb" id="task_${d.day}_${i}"
+                  ${tasksDone[i] ? 'checked' : ''}
+                  onchange="toggleTask(${d.day}, ${i}, this.checked)">
+                <label class="task-text" for="task_${d.day}_${i}">${t}</label>
+              </div>
+            `).join('')}
+          </div>
+
+          ${d.filter ? `
+          <div class="filter-box">
+            <div class="filter-box-title">🎯 APOLLO FILTER SETTINGS</div>
+            ${Object.entries(d.filter).map(([k,v]) => `
+              <div class="filter-row">
+                <span class="filter-label">${k.replace(/_/g,' ').toUpperCase()}</span>
+                <span class="filter-val">${Array.isArray(v) ? v.map(x => `<span class="filter-tag">${x}</span>`).join('') : v.split(' · ').map(x => `<span class="filter-tag">${x}</span>`).join('')}</span>
+              </div>
+            `).join('')}
+          </div>` : ''}
+
+          <div class="notes-area">
+            <div class="notes-label">📝 NOTES / RESULTS</div>
+            <textarea class="notes-input" placeholder="Log results, reply count, issues..." 
+              onchange="saveNote(${d.day}, this.value)">${noteVal}</textarea>
+          </div>
+        </div>
+      </div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function toggleDay(dayNum) {
+  const card = document.getElementById(`daycard_${dayNum}`);
+  card.classList.toggle('open');
+}
+
+function toggleDayDone(dayNum) {
+  state.daysDone[dayNum] = !state.daysDone[dayNum];
+  saveState();
+  updateProgress();
+  const card = document.getElementById(`daycard_${dayNum}`);
+  const check = document.getElementById(`daycheck_${dayNum}`);
+  if (state.daysDone[dayNum]) {
+    card.classList.add('completed');
+    check.classList.add('done');
+  } else {
+    card.classList.remove('completed');
+    check.classList.remove('done');
+  }
+}
+
+function toggleTask(dayNum, taskIdx, checked) {
+  const key = `day_${dayNum}`;
+  if (!state.tasksDone[key]) state.tasksDone[key] = {};
+  state.tasksDone[key][taskIdx] = checked;
+  saveState();
+  updateProgress();
+}
+
+function saveNote(dayNum, val) {
+  state.notes[dayNum] = val;
+  saveState();
+}
+
+// ═══════════════════════════════════════════════
+// RENDER CREDITS
+// ═══════════════════════════════════════════════
+function renderCredits() {
+  const grid = document.getElementById('creditsGrid');
+  let html = '';
+  CREDIT_SEGMENTS.forEach((seg, i) => {
+    const used = state.creditsUsed[i] || 0;
+    const pct = Math.min(100, Math.round((used / seg.alloc) * 100));
+    html += `
+      <div class="credit-seg">
+        <div class="credit-seg-name" style="color:${seg.color}">${seg.name}</div>
+        <div class="credit-seg-used">
+          <input type="number" class="credit-input" value="${used}" min="0" max="${seg.alloc}"
+            onchange="updateCredit(${i}, this.value)" style="border-color:${seg.color}22">
+          <span class="credit-of">/ ${seg.alloc}</span>
+        </div>
+        <div class="credit-bar-mini">
+          <div class="credit-bar-mini-fill" id="creditbar_${i}" style="width:${pct}%;background:${seg.color}"></div>
+        </div>
+      </div>`;
+  });
+  grid.innerHTML = html;
+  updateCreditTotal();
+}
+
+function updateCredit(idx, val) {
+  state.creditsUsed[idx] = parseInt(val) || 0;
+  saveState();
+  updateCreditTotal();
+  updateProgress();
+  const seg = CREDIT_SEGMENTS[idx];
+  const used = state.creditsUsed[idx];
+  const pct = Math.min(100, Math.round((used / seg.alloc) * 100));
+  const bar = document.getElementById(`creditbar_${idx}`);
+  if (bar) bar.style.width = pct + '%';
+}
+
+function updateCreditTotal() {
+  const total = Object.values(state.creditsUsed).reduce((a, b) => (a + b), 0);
+  const pct = Math.min(100, Math.round((total / 2500) * 100));
+  document.getElementById('totalUsedLabel').textContent = `${total} / 2500`;
+  document.getElementById('creditsProgressBar').style.width = pct + '%';
+  document.getElementById('statCredits').textContent = total;
+  document.getElementById('statLeft').textContent = Math.max(0, 2500 - total);
+}
+
+// ═══════════════════════════════════════════════
+// RENDER REGIONS
+// ═══════════════════════════════════════════════
+function renderRegions() {
+  const grid = document.getElementById('regionsGrid');
+  let html = '';
+  US_REGIONS.forEach((r, i) => {
+    const status = state.regionStatus[i] || 'todo';
+    const pct = status === 'done' ? 100 : status === 'inprog' ? 50 : 0;
+    const statusText = status === 'done' ? '✓ Complete' : status === 'inprog' ? '⚡ In Progress' : '○ Not Started';
+    html += `
+      <div class="region-card ${status}" onclick="cycleRegion(${i})">
+        <div class="region-name">${r.name}</div>
+        <div class="region-states">${r.states}</div>
+        <div class="region-status ${status}">${statusText}</div>
+        <div class="region-bar"><div class="region-bar-fill" style="width:${pct}%;background:${status==='done'?'var(--green)':status==='inprog'?'var(--amber)':'var(--accent)'}"></div></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:6px;font-family:var(--mono)">Days: ${r.days.join(', ')}</div>
+      </div>`;
+  });
+  grid.innerHTML = html;
+}
+
+function cycleRegion(idx) {
+  const s = state.regionStatus[idx] || 'todo';
+  const next = s === 'todo' ? 'inprog' : s === 'inprog' ? 'done' : 'todo';
+  state.regionStatus[idx] = next;
+  saveState();
+  renderRegions();
+  updateProgress();
+}
+
+// ═══════════════════════════════════════════════
+// RENDER CHEATSHEET
+// ═══════════════════════════════════════════════
+function renderCheatsheet() {
+  const container = document.getElementById('cheatsheetContent');
+  let html = '';
+  CHEATSHEET.forEach(cs => {
+    html += `
+      <div class="cs-card">
+        <div class="cs-card-header">
+          <div class="cs-num ${cs.cls}">${cs.num}</div>
+          <div class="cs-card-title">${cs.title}</div>
+          <div class="cs-card-sub">${cs.sub}</div>
+        </div>
+        <div class="cs-filters">
+          ${cs.filters.map(f => `
+            <div class="csf-row">
+              <div class="csf-key">${f.key}</div>
+              <div class="csf-val">${f.val.map(v => `<span class="filter-tag">${v}</span>`).join(' ')}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="tip-box">${cs.tip}</div>
+      </div>`;
+  });
+  container.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════
+// UPDATE PROGRESS
+// ═══════════════════════════════════════════════
+function updateProgress() {
+  const totalDays = DAYS.length;
+  const doneDays = Object.values(state.daysDone).filter(Boolean).length;
+  const pct = Math.round((doneDays / totalDays) * 100);
+
+  document.getElementById('overallPct').textContent = pct + '%';
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('statDone').textContent = doneDays;
+
+  let totalTasks = 0;
+  DAYS.forEach(d => {
+    const key = `day_${d.day}`;
+    const done = state.tasksDone[key] || {};
+    totalTasks += Object.values(done).filter(Boolean).length;
+  });
+  document.getElementById('statTasks').textContent = totalTasks;
+
+  const totalCredits = Object.values(state.creditsUsed).reduce((a, b) => a + b, 0);
+  document.getElementById('statCredits').textContent = totalCredits;
+  document.getElementById('statLeft').textContent = Math.max(0, 2500 - totalCredits);
+}
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+renderDays();
+renderCredits();
+renderRegions();
+renderCheatsheet();
+updateProgress();
+</script>
+</body>
+</html>
